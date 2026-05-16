@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>RPG Maker Mobile Engine Pro & Advanced DB</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            direction: rtl;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            background-color: #000;
+            touch-action: none;
+        }
+
+        /* --- סרגל כלים עליון --- */
+        #editor-bar {
+            position: absolute;
+            top: env(safe-area-inset-top, 10px);
+            left: 10px;
+            right: 10px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+            background: rgba(20, 20, 20, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.12);
+            align-items: center;
+            overflow-x: auto;
+            white-space: nowrap;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            scrollbar-width: none;
+        }
+
+        #editor-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .bar-btn {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .bar-btn:active { background: #1a252f; transform: scale(0.96); }
+        .active-mode { background: #27ae60 !important; box-shadow: 0 0 10px rgba(39, 174, 96, 0.4); }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+            height: 100%;
+            width: 100%;
+        }
+
+        .brush-selector {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: white;
+            font-size: 13px;
+            background: rgba(255,255,255,0.06);
+            padding: 8px 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(255,255,255,0.1);
+            flex-shrink: 0;
+        }
+        
+        .brush-selector select {
+            background: transparent;
+            color: #00ffcc;
+            border: none;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* --- פלטה צדדית --- */
+        #palette-container {
+            position: absolute;
+            top: 85px;
+            right: 10px;
+            bottom: 20px;
+            display: flex;
+            align-items: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #toggle-tab {
+            width: 30px;
+            height: 60px;
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-left: none;
+            border-radius: 12px 0 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #00ffcc;
+            font-size: 14px;
+            cursor: pointer;
+            pointer-events: auto;
+            backdrop-filter: blur(5px);
+            z-index: 11;
+        }
+
+        #palette-window {
+            width: 85px;
+            height: 100%;
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0 12px 12px 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            backdrop-filter: blur(10px);
+            overflow-y: auto;
+            align-items: center;
+            pointer-events: auto;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s, opacity 0.2s;
+        }
+
+        .palette-hidden #palette-window {
+            transform: translateX(120px);
+            width: 0;
+            padding: 0;
+            border: none;
+            opacity: 0;
+        }
+
+        .palette-slot {
+            width: 55px;
+            height: 55px;
+            border: 2px solid #444;
+            background: #222;
+            border-radius: 8px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            flex-shrink: 0;
+            position: relative;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .palette-slot.selected {
+            border-color: #00ffcc !important;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+        }
+
+        .slot-label {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            color: rgba(255,255,255,0.9);
+            font-size: 10px;
+            font-family: monospace;
+            background: rgba(0,0,0,0.7);
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .slot-solid-badge {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            background: #e74c3c;
+            color: white;
+            font-size: 9px;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        /* --- חלוניות מודאליות --- */
+        #asset-editor-modal, #custom-db-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 15, 15, 0.98);
+            border: 1px solid #00ffcc;
+            border-radius: 16px;
+            padding: 20px;
+            color: white;
+            z-index: 1000;
+            width: 92vw;
+            max-width: 420px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: auto;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        #asset-editor-modal h3, #custom-db-modal h3 {
+            margin: 0;
+            font-size: 18px;
+            text-align: center;
+            color: #00ffcc;
+        }
+
+        .cutter-container {
+            width: 100%;
+            max-height: 220px;
+            overflow: auto;
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 8px;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+
+        #cutterCanvas {
+            display: block;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .modal-section-title {
+            font-size: 13px;
+            color: #00ffcc;
+            font-weight: bold;
+            margin-top: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 3px;
+        }
+
+        .modal-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            background: rgba(255,255,255,0.05);
+            padding: 8px 12px;
+            border-radius: 8px;
+            gap: 10px;
+        }
+
+        .modal-row select, .modal-row input[type="range"], .modal-row input[type="text"] {
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+
+        .modal-row input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .modal-row input[type="range"] {
+            width: 120px;
+            accent-color: #00ffcc;
+        }
+
+        .db-upload-btn {
+            background: #34495e;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            border: 1px solid #555;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .modal-btn:active { transform: scale(0.95); }
+
+        /* --- חלונית הורדה --- */
+        #download-fallback-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 20, 20, 0.98);
+            border: 2px solid #2980b9;
+            border-radius: 16px;
+            padding: 20px;
+            color: white;
+            z-index: 2000;
+            width: 85vw;
+            max-width: 340px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+            backdrop-filter: blur(15px);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: center;
+        }
+
+        .fallback-btn {
+            display: block;
+            background: #27ae60;
+            color: white;
+            text-decoration: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.4);
+        }
+
+        /* --- פקדי משחק --- */
+        #game-controls {
+            position: absolute;
+            left: 0; right: 0; bottom: 0; top: 0;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        #control-center-bar {
+            position: absolute;
+            bottom: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        #btn-start {
+            padding: 10px 24px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: rgba(255,255,255,0.85);
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+        }
+
+        #dpad-container {
+            position: absolute;
+            bottom: 40px; 
+            left: 30px;
+            width: 140px; 
+            height: 140px;
+            pointer-events: auto;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            background: rgba(40, 40, 40, 0.4);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: rgba(255,255,255,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        
+        .dpad-btn:active { background: rgba(0, 255, 204, 0.3); border-color: #00ffcc; color: #fff; }
+
+        #btn-up    { top: 0; left: 45px; width: 50px; height: 50px; border-radius: 12px 12px 4px 4px; }
+        #btn-down  { bottom: 0; left: 45px; width: 50px; height: 50px; border-radius: 4px 4px 12px 12px; }
+        #btn-left  { top: 45px; left: 0; width: 50px; height: 50px; border-radius: 12px 4px 4px 12px; }
+        #btn-right { top: 45px; right: 0; width: 50px; height: 50px; border-radius: 4px 12px 12px 4px; }
+        .dpad-center { position: absolute; top: 45px; left: 45px; width: 50px; height: 50px; background: rgba(30, 30, 30, 0.4); border-radius: 4px; pointer-events: none; }
+
+        #action-buttons {
+            position: absolute;
+            bottom: 50px; right: 30px;
+            width: 150px; height: 100px;
+            pointer-events: auto;
+        }
+        
+        .action-btn { 
+            position: absolute;
+            width: 65px; height: 65px; 
+            border-radius: 50%; 
+            font-size: 24px; 
+            font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            color: rgba(255,255,255,0.8);
+            backdrop-filter: blur(4px);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        #btn-a { bottom: 0; right: 0; background: rgba(39, 174, 96, 0.25); border-color: rgba(39, 174, 96, 0.5); }
+        #btn-a:active { background: rgba(39, 174, 96, 0.6); }
+        #btn-b { top: 0; left: 0; background: rgba(192, 41, 43, 0.25); border-color: rgba(192, 41, 43, 0.5); }
+        #btn-b:active { background: rgba(192, 41, 43, 0.6); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="editor-bar">
+        <button class="bar-btn active-mode" id="toggle-mode">מצב: עריכה 🛠️</button>
+        <button class="bar-btn" id="btn-toolbar-db" style="background: #8e44ad; box-shadow: 0 0 8px rgba(142, 68, 173, 0.6);">דאטהבייס 📱</button>
+
+        <div class="file-input-wrapper">
+            <button class="bar-btn" style="background: #1abc9c;">העלה אריחים 🖼️</button>
+            <input type="file" id="asset-loader" accept="image/*" multiple>
+        </div>
+
+        <div class="brush-selector">
+            <label for="brush-size">מברשת:</label>
+            <select id="brush-size">
+                <option value="1">1x1</option>
+                <option value="2">2x2</option>
+                <option value="3">3x3</option>
+                <option value="4">4x4</option>
+            </select>
+        </div>
+
+        <button class="bar-btn" id="save-project" style="background: #2980b9;">שמור פרויקט 💾</button>
+        
+        <div class="file-input-wrapper">
+            <button class="bar-btn" style="background: #34495e;">טען פרויקט 📂</button>
+            <input type="file" id="project-loader" accept=".json">
+        </div>
+
+        <div class="file-input-wrapper">
+            <button class="bar-btn" style="background: #7f8c8d;">טען פלאגין 🔌</button>
+            <input type="file" id="plugin-loader" accept=".js" multiple>
+        </div>
+        
+        <button class="bar-btn" id="export-game" style="background: #d35400;">ייצא משחק 🚀</button>
+        <button class="bar-btn" id="clear-map" style="background: #c0392b; margin-right: auto;">מחק הכל 🗑️</button>
+    </div>
+
+    <div id="palette-container">
+        <div id="toggle-tab">◀</div>
+        <div id="palette-window">
+            <span style="color: white; font-size: 12px; font-weight: bold; margin-bottom: 5px; opacity: 0.8;">אריחים</span>
+            <div class="palette-slot selected" id="slot-0" data-index="0">
+                <span class="slot-label">מחק</span>
+            </div>
+            <div id="dynamic-slots" style="display: flex; flex-direction: column; gap: 10px; align-items: center;"></div>
+        </div>
+    </div>
+
+    <div id="asset-editor-modal" class="hidden">
+        <h3>הגדרות אריח <span id="modal-tile-id">0</span></h3>
+        <div class="cutter-container">
+            <canvas id="cutterCanvas"></canvas>
+        </div>
+        <div style="font-size: 12px; color: #bbb; text-align: center;">
+            גרור לבחירת שטח. גודל: <span id="modal-selection-size" style="color: #00ffcc; font-weight: bold;">32x32</span>
+        </div>
+        <div class="modal-row">
+            <label for="modal-solid-checkbox">קיר מוצק? (חסימה)</label>
+            <input type="checkbox" id="modal-solid-checkbox" style="transform: scale(1.4); accent-color: #e74c3c;">
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn" id="modal-save-btn" style="background: #27ae60; color: white;">שמור</button>
+            <button class="modal-btn" id="modal-close-btn" style="background: #555; color: white;">ביטול</button>
+        </div>
+    </div>
+
+    <div id="custom-db-modal" class="hidden">
+        <h3>מובייל דאטהבייס 📱</h3>
+        
+        <div class="modal-section-title">הגדרות מסך פתיחה (Title)</div>
+        <div class="modal-row" style="flex-direction: column; align-items: flex-start; gap: 5px;">
+            <label for="db-title-name">שם המשחק (השאר ריק כדי שלא יוצג שם):</label>
+            <input type="text" id="db-title-name" placeholder="השאר ריק למסך נקי...">
+        </div>
+        <div class="modal-row">
+            <label for="db-title-select">בחר נושא (Theme):</label>
+            <select id="db-title-select">
+                <option value="DEFAULT">ברירת מחדל (אפל וקלאסי)</option>
+                <option value="CASTLE">עולם אפל (אדום דם)</option>
+                <option value="MOUNTAINS">טבע מרגיע (ירוק אזמרגד)</option>
+            </select>
+        </div>
+        <div class="modal-row">
+            <label>העלה תמונת רקע:</label>
+            <div class="file-input-wrapper">
+                <div class="db-upload-btn" id="title-status-label">בחר קובץ 🌅</div>
+                <input type="file" id="db-title-upload" accept="image/*">
+            </div>
+        </div>
+
+        <div class="modal-section-title">הגדרות ויזואליות (שחקן)</div>
+        <div class="modal-row">
+            <label for="db-hero-select">צבע ברירת מחדל:</label>
+            <select id="db-hero-select">
+                <option value="#00ffcc">גיבור א' (טורקיז)</option>
+                <option value="#9b59b6">לוחמת (סגול)</option>
+                <option value="#e67e22">נינג'ה (כתום)</option>
+                <option value="#f1c40f">קוסם (צהוב)</option>
+            </select>
+        </div>
+        <div class="modal-row">
+            <label>גיליון תנועה (4 כיוונים):</label>
+            <div class="file-input-wrapper">
+                <div class="db-upload-btn" id="sprite-status-label">בחר קובץ 🖼️</div>
+                <input type="file" id="db-hero-upload" accept="image/*">
+            </div>
+        </div>
+        <div class="modal-row">
+            <label for="db-hero-scale">גודל תצוגת דמות:</label>
+            <div style="display: flex; align-items: center; gap: 5px;">
+                <input type="range" id="db-hero-scale" min="32" max="96" step="8" value="56">
+                <span id="scale-val-label">56px</span>
+            </div>
+        </div>
+
+        <div class="modal-section-title">לוגיקה ומכניקה (שחקן)</div>
+        <div class="modal-row">
+            <label for="db-hero-speed">מהירות תנועה:</label>
+            <select id="db-hero-speed">
+                <option value="1.5">איטי</option>
+                <option value="2.5">רגיל</option>
+                <option value="3.5">מהיר ⚡</option>
+                <option value="4.5">מהיר מאוד 🔥</option>
+            </select>
+        </div>
+        <div class="modal-row">
+            <label for="db-anim-speed">קצב החלפת רגליים:</label>
+            <select id="db-anim-speed">
+                <option value="12">אטי (ריאליסטי)</option>
+                <option value="8">קלאסי (בינוני)</option>
+                <option value="5">מהיר מאוד</option>
+            </select>
+        </div>
+
+        <div class="modal-actions">
+            <button class="modal-btn" id="db-save-btn" style="background: #27ae60; color: white;">אשר ועדכן</button>
+            <button class="modal-btn" id="db-close-btn" style="background: #555; color: white;">סגור</button>
+        </div>
+    </div>
+
+    <div id="download-fallback-modal" class="hidden">
+        <h4 id="fallback-title">הורדת קובץ</h4>
+        <p style="font-size: 13px; color: #ccc; line-height: 1.4;">הדפדפן חסם הורדה אוטומטית. לחץ על הכפתור למטה לשמירה במכשיר:</p>
+        <a id="fallback-download-link" class="fallback-btn" target="_blank">הורד קובץ ידנית 📥</a>
+        <button class="modal-btn" onclick="document.getElementById('download-fallback-modal').classList.add('hidden')" style="background: #444; color: white; margin-top: 5px;">סגור</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="game-controls" class="hidden">
+        <div id="control-center-bar"><div id="btn-start">START</div></div>
+        <div id="dpad-container">
+            <div class="dpad-btn" id="btn-up">▲</div>
+            <div class="dpad-btn" id="btn-left">◀</div>
+            <div class="dpad-btn" id="btn-right">▶</div>
+            <div class="dpad-btn" id="btn-down">▼</div>
+            <div class="dpad-center"></div>
+        </div>
+        <div id="action-buttons">
+            <div class="action-btn" id="btn-b">B</div>
+            <div class="action-btn" id="btn-a">A</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const cutterCanvas = document.getElementById('cutterCanvas');
+        const cutterCtx = cutterCanvas.getContext('2d');
+
+        const MAP_WIDTH = 800; const MAP_HEIGHT = 448;
+        const TILE_SIZE = 32; const COLS = MAP_WIDTH / TILE_SIZE; const ROWS = MAP_HEIGHT / TILE_SIZE; 
+        const GAME_VIEW_WIDTH = 400; const GAME_VIEW_HEIGHT = 224;
+
+        let mapData = (typeof BAKED_MAP !== 'undefined') ? BAKED_MAP : Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
+        let assets = [{ image: null, isSolid: false, sourceImg: null, sx: 0, sy: 0, sw: TILE_SIZE, sh: TILE_SIZE }]; 
+        
+        if (typeof BAKED_ASSETS !== 'undefined') {
+            assets = Array(BAKED_ASSETS.length);
+            assets[0] = { image: null, isSolid: false, sourceImg: null, sx: 0, sy: 0, sw: TILE_SIZE, sh: TILE_SIZE };
+            BAKED_ASSETS.forEach((ba, idx) => {
+                if (idx === 0) return;
+                const img = new Image(); img.src = ba.src;
+                assets[idx] = { image: img, isSolid: ba.isSolid, sourceImg: img, sx: ba.sx, sy: ba.sy, sw: ba.sw, sh: ba.sh };
+            });
+        }
+
+        let customConfig = {
+            gameName: "DARK FANTASY RPG", 
+            playerColor: "#00ffcc",
+            titleTheme: "DEFAULT",
+            playerScale: 56,      
+            playerSpeed: 2.5,     
+            animSpeed: 8,         
+            customSpriteSrc: null, 
+            customTitleSrc: null   
+        };
+
+        if (typeof BAKED_CONFIG !== 'undefined') { customConfig = BAKED_CONFIG; }
+
+        let customHeroImage = null;
+        let customTitleImage = null;
+
+        const player = { 
+            x: TILE_SIZE * 4, 
+            y: TILE_SIZE * 4, 
+            direction: 0, 
+            frameIndex: 0,
+            isMoving: false,
+            animTimer: 0
+        };
+
+        function loadCustomImagesFromConfig() {
+            if (customConfig.customSpriteSrc) {
+                customHeroImage = new Image();
+                customHeroImage.src = customConfig.customSpriteSrc;
+                document.getElementById('sprite-status-label').textContent = "ספרייט הועלה! ✅";
+            }
+            if (customConfig.customTitleSrc) {
+                customTitleImage = new Image();
+                customTitleImage.src = customConfig.customTitleSrc;
+                document.getElementById('title-status-label').textContent = "רקע הועלה! ✅";
+            }
+        }
+        loadCustomImagesFromConfig();
+
+        let loadedPlugins = []; let selectedAssetIndex = 0; let brushSize = 1; 
+        let isEditorMode = (typeof BAKED_ASSETS !== 'undefined') ? false : true;
+        let isDrawing = false; let isTitleScreen = true; 
+        let lastLoggedCol = null; let lastLoggedRow = null; let currentGridCol = -1; let currentGridRow = -1;
+        let editingAssetIndex = null;
+
+        let zoomLevel = 1.0; let panX = 0; let panY = 0;
+        let isPinching = false; let startTouchDist = 0; let startZoom = 1.0; let startPanX = 0; let startPanY = 0;
+        let isCutterDragging = false; let cutterStartGridX = 0; let cutterStartGridY = 0;
+        let tempCutX = 0; let tempCutY = 0; let tempCutW = TILE_SIZE; let tempCutH = TILE_SIZE;
+
+        const gameCamera = { x: 0, y: 0 };
+        const keys = { up: false, down: false, left: false, right: false, buttonA: false, buttonB: false, buttonStart: false };
+
+        const paletteContainer = document.getElementById('palette-container');
+        const toggleTab = document.getElementById('toggle-tab');
+        const assetModal = document.getElementById('asset-editor-modal');
+        const customDbModal = document.getElementById('custom-db-modal');
+        const selectionSizeLabel = document.getElementById('modal-selection-size');
+        const heroScaleSlider = document.getElementById('db-hero-scale');
+        const scaleValLabel = document.getElementById('scale-val-label');
+        
+        function togglePalette() {
+            const isHidden = paletteContainer.classList.toggle('palette-hidden');
+            toggleTab.textContent = isHidden ? "▶" : "◀";
+        }
+        toggleTab.addEventListener('click', togglePalette);
+        toggleTab.addEventListener('touchstart', (e) => { e.preventDefault(); togglePalette(); }, {passive: false});
+        document.getElementById('brush-size').addEventListener('change', (e) => { brushSize = parseInt(e.target.value); });
+
+        heroScaleSlider.addEventListener('input', function() {
+            scaleValLabel.textContent = this.value + 'px';
+        });
+
+        function openDatabaseMenu(e) {
+            if(e) e.preventDefault();
+            document.getElementById('db-title-name').value = customConfig.gameName === undefined ? "DARK FANTASY RPG" : customConfig.gameName;
+            document.getElementById('db-hero-select').value = customConfig.playerColor;
+            document.getElementById('db-title-select').value = customConfig.titleTheme;
+            document.getElementById('db-hero-speed').value = customConfig.playerSpeed.toString();
+            document.getElementById('db-anim-speed').value = customConfig.animSpeed.toString();
+            heroScaleSlider.value = customConfig.playerScale;
+            scaleValLabel.textContent = customConfig.playerScale + 'px';
+            customDbModal.classList.remove('hidden');
+        }
+
+        const dbToolbarBtn = document.getElementById('btn-toolbar-db');
+        dbToolbarBtn.addEventListener('click', openDatabaseMenu);
+        dbToolbarBtn.addEventListener('touchstart', openDatabaseMenu, {passive: false});
+        document.getElementById('db-close-btn').addEventListener('click', () => customDbModal.classList.add('hidden'));
+
+        document.getElementById('db-hero-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                customHeroImage = new Image();
+                customHeroImage.onload = function() {
+                    customConfig.customSpriteSrc = evt.target.result;
+                    document.getElementById('sprite-status-label').textContent = "ספרייט הועלה! ✅";
+                };
+                customHeroImage.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('db-title-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                customTitleImage = new Image();
+                customTitleImage.onload = function() {
+                    customConfig.customTitleSrc = evt.target.result;
+                    document.getElementById('title-status-label').textContent = "רקע הועלה! ✅";
+                };
+                customTitleImage.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('db-save-btn').addEventListener('click', () => {
+            // מאפשר לשמור מחרוזת ריקה אם המשתמש בחר למחוק את הטקסט
+            customConfig.gameName = document.getElementById('db-title-name').value.trim();
+            customConfig.playerColor = document.getElementById('db-hero-select').value;
+            customConfig.titleTheme = document.getElementById('db-title-select').value;
+            customConfig.playerSpeed = parseFloat(document.getElementById('db-hero-speed').value);
+            customConfig.animSpeed = parseInt(document.getElementById('db-anim-speed').value);
+            customConfig.playerScale = parseInt(heroScaleSlider.value);
+            customDbModal.classList.add('hidden');
+        });
+
+        function injectPlugin(name, code) {
+            if (loadedPlugins.some(p => p.name === name)) return;
+            try {
+                const script = document.createElement('script');
+                script.id = `plugin-${name.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                script.textContent = code;
+                document.body.appendChild(script);
+                loadedPlugins.push({ name: name, code: code });
+            } catch (err) { alert(`שגיאה בהרצת הפלאגין "${name}":\n` + err.message); }
+        }
+        if (typeof BAKED_PLUGINS !== 'undefined') { BAKED_PLUGINS.forEach(p => injectPlugin(p.name, p.code)); }
+
+        document.getElementById('plugin-loader').addEventListener('change', function(e) {
+            const files = e.target.files;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i]; const reader = new FileReader();
+                reader.onload = function(evt) { injectPlugin(file.name, evt.target.result); };
+                reader.readAsText(file);
+            }
+        });
+
+        function triggerRobustDownload(content, fileName, contentType) {
+            try {
+                const blob = new Blob([content], { type: contentType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = fileName; a.target = '_blank';
+                document.body.appendChild(a); a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+                setTimeout(() => {
+                    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                        document.getElementById('fallback-title').textContent = `הורדת ${fileName.includes('.json') ? 'פרויקט' : 'משחק'}`;
+                        const link = document.getElementById('fallback-download-link');
+                        link.href = url; link.download = fileName;
+                        document.getElementById('download-fallback-modal').classList.remove('hidden');
+                    }
+                }, 250);
+            } catch (err) { alert("שגיאה ביצירת הורדה: " + err.message); }
+        }
+
+        document.getElementById('asset-loader').addEventListener('change', function(e) {
+            const files = e.target.files;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i]; const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const img = new Image();
+                    img.onload = function() {
+                        assets.push({ image: img, isSolid: false, sourceImg: img, sx: 0, sy: 0, sw: TILE_SIZE, sh: TILE_SIZE });
+                        const newIndex = assets.length - 1;
+                        const container = document.getElementById('dynamic-slots');
+                        const slotDiv = document.createElement('div');
+                        slotDiv.className = 'palette-slot'; slotDiv.id = `slot-${newIndex}`; slotDiv.setAttribute('data-index', newIndex);
+                        slotDiv.style.backgroundImage = `url(${evt.target.result})`;
+                        
+                        const labelSpan = document.createElement('span'); labelSpan.className = 'slot-label'; labelSpan.textContent = newIndex;
+                        slotDiv.appendChild(labelSpan);
+
+                        const selectHandler = (e) => { e.preventDefault(); selectSlot(newIndex); };
+                        slotDiv.className = 'palette-slot'; slotDiv.id = `slot-${newIndex}`; slotDiv.setAttribute('data-index', newIndex);
+                        slotDiv.style.backgroundImage = `url(${evt.target.result})`;
+                        slotDiv.addEventListener('click', selectHandler); slotDiv.addEventListener('touchstart', selectHandler, {passive: false});
+                        slotDiv.addEventListener('dblclick', (e) => { e.preventDefault(); openAssetEditor(newIndex); });
+                        
+                        let touchTimer; let isMoved = false;
+                        slotDiv.addEventListener('touchstart', () => { isMoved = false; touchTimer = setTimeout(() => { if(!isMoved) openAssetEditor(newIndex); }, 500); }, {passive: true});
+                        slotDiv.addEventListener('touchend', () => clearTimeout(touchTimer));
+                        slotDiv.addEventListener('touchmove', () => { isMoved = true; clearTimeout(touchTimer); });
+
+                        container.appendChild(slotDiv); selectSlot(newIndex);
+                    };
+                    img.src = evt.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function selectSlot(index) {
+            selectedAssetIndex = index;
+            document.querySelectorAll('.palette-slot').forEach(slot => slot.classList.remove('selected'));
+            const activeSlot = document.getElementById(`slot-${index}`);
+            if (activeSlot) activeSlot.classList.add('selected');
+        }
+        document.getElementById('slot-0').addEventListener('click', () => selectSlot(0));
+        document.getElementById('slot-0').addEventListener('touchstart', (e) => { e.preventDefault(); selectSlot(0); });
+
+        function openAssetEditor(index) {
+            if (index === 0) return; editingAssetIndex = index; const asset = assets[index];
+            document.getElementById('modal-tile-id').textContent = index;
+            document.getElementById('modal-solid-checkbox').checked = asset.isSolid;
+            tempCutX = asset.sx; tempCutY = asset.sy; tempCutW = asset.sw || TILE_SIZE; tempCutH = asset.sh || TILE_SIZE;
+            selectionSizeLabel.textContent = `${tempCutW}x${tempCutH} (${tempCutW/TILE_SIZE}x${tempCutH/TILE_SIZE})`;
+            assetModal.classList.remove('hidden'); setupCutterCanvas(asset);
+        }
+
+        function setupCutterCanvas(asset) { cutterCanvas.width = asset.sourceImg.width; cutterCanvas.height = asset.sourceImg.height; drawCutter(asset); }
+        function drawCutter(asset) {
+            cutterCtx.clearRect(0, 0, cutterCanvas.width, cutterCanvas.height); cutterCtx.drawImage(asset.sourceImg, 0, 0);
+            cutterCtx.strokeStyle = 'rgba(255, 255, 255, 0.3)'; cutterCtx.lineWidth = 1;
+            for (let x = 0; x <= cutterCanvas.width; x += TILE_SIZE) { cutterCtx.beginPath(); cutterCtx.moveTo(x, 0); cutterCtx.lineTo(x, cutterCanvas.height); cutterCtx.stroke(); }
+            for (let y = 0; y <= cutterCanvas.height; y += TILE_SIZE) { cutterCtx.beginPath(); cutterCtx.moveTo(0, y); cutterCtx.lineTo(cutterCanvas.width, y); cutterCtx.stroke(); }
+            cutterCtx.strokeStyle = '#00ffcc'; cutterCtx.lineWidth = 2; cutterCtx.strokeRect(tempCutX, tempCutY, tempCutW, tempCutH);
+            cutterCtx.fillStyle = 'rgba(0, 255, 204, 0.3)'; cutterCtx.fillRect(tempCutX, tempCutY, tempCutW, tempCutH);
+        }
+
+        function getCutterGridCoords(e) {
+            const rect = cutterCanvas.getBoundingClientRect();
+            const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+            const clientY = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+            return {
+                gridX: Math.floor(((clientX - rect.left) * (cutterCanvas.width / rect.width)) / TILE_SIZE),
+                gridY: Math.floor(((clientY - rect.top) * (cutterCanvas.height / rect.height)) / TILE_SIZE)
+            };
+        }
+
+        function handleCutterStart(e) { isCutterDragging = true; const coords = getCutterGridCoords(e); cutterStartGridX = coords.gridX; cutterStartGridY = coords.gridY; updateCutterSelection(coords.gridX, coords.gridY); }
+        function handleCutterMove(e) { if (!isCutterDragging) return; const coords = getCutterGridCoords(e); updateCutterSelection(coords.gridX, coords.gridY); }
+        function handleCutterEnd() { isCutterDragging = false; }
+
+        function updateCutterSelection(currentGridX, currentGridY) {
+            currentGridX = Math.max(0, Math.min(currentGridX, Math.floor(cutterCanvas.width / TILE_SIZE) - 1)); currentGridY = Math.max(0, Math.min(currentGridY, Math.floor(cutterCanvas.height / TILE_SIZE) - 1));
+            const minX = Math.min(cutterStartGridX, currentGridX); const maxX = Math.max(cutterStartGridX, currentGridX);
+            const minY = Math.min(cutterStartGridY, currentGridY); const maxY = Math.max(cutterStartGridY, currentGridY);
+            tempCutX = minX * TILE_SIZE; tempCutY = minY * TILE_SIZE; tempCutW = (maxX - minX + 1) * TILE_SIZE; tempCutH = (maxY - minY + 1) * TILE_SIZE;
+            selectionSizeLabel.textContent = `${tempCutW}x${tempCutH} (${tempCutW/TILE_SIZE}x${tempCutH/TILE_SIZE})`; drawCutter(assets[editingAssetIndex]);
+        }
+
+        cutterCanvas.addEventListener('mousedown', handleCutterStart); window.addEventListener('mousemove', handleCutterMove); window.addEventListener('mouseup', handleCutterEnd);
+        cutterCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleCutterStart(e); }, {passive: false});
+        cutterCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleCutterMove(e); }, {passive: false});
+        cutterCanvas.addEventListener('touchend', handleCutterEnd);
+        document.getElementById('modal-close-btn').addEventListener('click', () => assetModal.classList.add('hidden'));
+
+        document.getElementById('modal-save-btn').addEventListener('click', () => {
+            if (editingAssetIndex !== null) {
+                const asset = assets[editingAssetIndex]; asset.isSolid = document.getElementById('modal-solid-checkbox').checked;
+                asset.sx = tempCutX; asset.sy = tempCutY; asset.sw = tempCutW; asset.sh = tempCutH;
+                const slot = document.getElementById(`slot-${editingAssetIndex}`); const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = tempCutW; tempCanvas.height = tempCutH;
+                tempCanvas.getContext('2d').drawImage(asset.sourceImg, asset.sx, asset.sy, tempCutW, tempCutH, 0, 0, tempCutW, tempCutH);
+                slot.style.backgroundImage = `url(${tempCanvas.toDataURL()})`;
+                let badge = slot.querySelector('.slot-solid-badge');
+                if (asset.isSolid) { if (!badge) { badge = document.createElement('span'); badge.className = 'slot-solid-badge'; badge.textContent = '🔒'; slot.appendChild(badge); } } else if (badge) { badge.remove(); }
+            }
+            assetModal.classList.add('hidden');
+        });
+
+        document.getElementById('toggle-mode').addEventListener('click', function() {
+            isEditorMode = !isEditorMode;
+            this.textContent = isEditorMode ? "מצב: עריכה 🛠️" : "מצב: משחק 🎮";
+            this.classList.toggle('active-mode', isEditorMode);
+            document.getElementById('game-controls').classList.toggle('hidden', isEditorMode);
+            document.querySelector('.brush-selector').classList.toggle('hidden', !isEditorMode);
+            assetModal.classList.add('hidden'); customDbModal.classList.add('hidden');
+            if (!isEditorMode) { paletteContainer.classList.add('hidden'); isTitleScreen = true; gameCamera.x = player.x - GAME_VIEW_WIDTH / 2; gameCamera.y = player.y - GAME_VIEW_HEIGHT / 2; } else { paletteContainer.classList.remove('hidden'); }
+        });
+
+        document.getElementById('clear-map').addEventListener('click', () => { if (confirm("מחיקת כל המפה?")) mapData = Array(ROWS).fill(null).map(() => Array(COLS).fill(0)); });
+
+        document.getElementById('save-project').addEventListener('click', () => {
+            const projectAssets = assets.map(a => ({ isSolid: a.isSolid, src: a.sourceImg ? a.sourceImg.src : null, sx: a.sx, sy: a.sy, sw: a.sw, sh: a.sh }));
+            const project = { mapData, assets: projectAssets, plugins: loadedPlugins, config: customConfig };
+            triggerRobustDownload(JSON.stringify(project), 'rpg_project.json', 'application/json;charset=utf-8;');
+        });
+
+        document.getElementById('project-loader').addEventListener('change', function(e) {
+            const file = e.target.files[0]; if (!file) return; const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const project = JSON.parse(evt.target.result);
+                    mapData = project.mapData;
+                    if (project.config) { customConfig = project.config; loadCustomImagesFromConfig(); }
+                    assets = Array(project.assets.length); assets[0] = { image: null, isSolid: false, sourceImg: null, sx: 0, sy: 0, sw: TILE_SIZE, sh: TILE_SIZE };
+                    if (project.plugins) { project.plugins.forEach(p => injectPlugin(p.name, p.code)); }
+                    let loadedCount = 0; const total = project.assets.filter((a, idx) => idx > 0).length;
+                    if (total === 0) { document.getElementById('dynamic-slots').innerHTML = ''; selectSlot(0); return; }
+                    project.assets.forEach((saved, idx) => {
+                        if (idx === 0) return; const img = new Image();
+                        img.onload = function() {
+                            assets[idx] = { image: img, isSolid: saved.isSolid, sourceImg: img, sx: saved.sx, sy: saved.sy, sw: saved.sw, sh: saved.sh };
+                            loadedCount++;
+                            if (loadedCount === total) {
+                                const container = document.getElementById('dynamic-slots'); container.innerHTML = '';
+                                for (let i = 1; i < assets.length; i++) {
+                                    const a = assets[i]; const slotDiv = document.createElement('div');
+                                    slotDiv.className = 'palette-slot'; slotDiv.id = `slot-${i}`; slotDiv.setAttribute('data-index', i);
+                                    const tempCanvas = document.createElement('canvas'); tempCanvas.width = a.sw; tempCanvas.height = a.sh;
+                                    tempCanvas.getContext('2d').drawImage(a.image, a.sx, a.sy, a.sw, a.sh, 0, 0, a.sw, a.sh);
+                                    slotDiv.style.backgroundImage = `url(${tempCanvas.toDataURL()})`;
+                                    const l = document.createElement('span'); l.className = 'slot-label'; l.textContent = i; slotDiv.appendChild(l);
+                                    if (a.isSolid) { const b = document.createElement('span'); b.className = 'slot-solid-badge'; b.textContent = '🔒'; slotDiv.appendChild(b); }
+                                    slotDiv.addEventListener('click', (e) => { e.preventDefault(); selectSlot(i); });
+                                    container.appendChild(slotDiv);
+                                }
+                                selectSlot(1);
+                            }
+                        };
+                        img.src = saved.src;
+                    });
+                } catch(err) { alert("שגיאה בטעינה: " + err.message); }
+            };
+            reader.readAsText(file);
+        });
+
+        document.getElementById('export-game').addEventListener('click', () => {
+            const serializedAssets = assets.map(a => ({ isSolid: a.isSolid, src: a.sourceImg ? a.sourceImg.src : null, sx: a.sx, sy: a.sy, sw: a.sw, sh: a.sh }));
+            const bakedScript = `<script>\nconst BAKED_MAP = ${JSON.stringify(mapData)};\nconst BAKED_ASSETS = ${JSON.stringify(serializedAssets)};\nconst BAKED_PLUGINS = ${JSON.stringify(loadedPlugins)};\nconst BAKED_CONFIG = ${JSON.stringify(customConfig)};\n<\/script>\n<script>`;
+            let html = document.documentElement.outerHTML.replace('id="download-fallback-modal"', 'id="download-fallback-modal" class="hidden"').replace('<script>', bakedScript);
+            triggerRobustDownload('<!DOCTYPE html>\n' + html, 'my_rpg_game.html', 'text/html;charset=utf-8;');
+        });
+
+        function getVirtualCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+            const clientY = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+            if (document.elementFromPoint(clientX, clientY) !== canvas) return null; 
+            const baseScale = Math.min(canvas.width / MAP_WIDTH, canvas.height / MAP_HEIGHT);
+            const baseOffsetX = (canvas.width - MAP_WIDTH * baseScale) / 2; const baseOffsetY = (canvas.height - MAP_HEIGHT * baseScale) / 2;
+            if (isEditorMode) {
+                return { 
+                    col: Math.floor((clientX - rect.left - baseOffsetX - panX) / (baseScale * zoomLevel) / TILE_SIZE), 
+                    row: Math.floor((clientY - rect.top - baseOffsetY - panY) / (baseScale * zoomLevel) / TILE_SIZE) 
+                };
+            }
+            return null;
+        }
+
+        function paintAtCell(col, row) {
+            if (selectedAssetIndex === 0) {
+                for (let r = 0; r < brushSize; r++) { for (let c = 0; c < brushSize; c++) { if (col+c >= 0 && col+c < COLS && row+r >= 0 && row+r < ROWS) mapData[row+r][col+c] = 0; } } return;
+            }
+            const asset = assets[selectedAssetIndex];
+            for (let r = 0; r < Math.round(asset.sh / TILE_SIZE); r++) {
+                for (let c = 0; c < Math.round(asset.sw / TILE_SIZE); c++) {
+                    if (col+c >= 0 && col+c < COLS && row+r >= 0 && row+r < ROWS) mapData[row+r][col+c] = { id: selectedAssetIndex, offsetX: c, offsetY: r };
+                }
+            }
+        }
+
+        function drawTiles(coords) {
+            if (!isEditorMode || !coords || isPinching) return; currentGridCol = coords.col; currentGridRow = coords.row; if (!isDrawing) return;
+            if (lastLoggedCol !== null && lastLoggedRow !== null) {
+                let dx = Math.abs(coords.col - lastLoggedCol), dy = Math.abs(coords.row - lastLoggedRow);
+                let sx = (lastLoggedCol < coords.col) ? 1 : -1, sy = (lastLoggedRow < coords.row) ? 1 : -1;
+                let err = dx - dy, x = lastLoggedCol, y = lastLoggedRow;
+                while (true) { paintAtCell(x, y); if (x === coords.col && y === coords.row) break; let e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; } }
+            } else { paintAtCell(coords.col, coords.row); }
+            lastLoggedCol = coords.col; lastLoggedRow = coords.row;
+        }
+
+        canvas.addEventListener('mousedown', (e) => { if (!isEditorMode) return; isDrawing = true; const coords = getVirtualCoords(e); if (coords) { lastLoggedCol = null; lastLoggedRow = null; drawTiles(coords); } });
+        canvas.addEventListener('mousemove', (e) => { if (!isEditorMode) return; const coords = getVirtualCoords(e); if (coords) { currentGridCol = coords.col; currentGridRow = coords.row; if (isDrawing) drawTiles(coords); } else { currentGridCol = -1; currentGridRow = -1; } });
+        window.addEventListener('mouseup', () => { isDrawing = false; lastLoggedCol = null; lastLoggedRow = null; });
+
+        canvas.addEventListener('wheel', (e) => {
+            if (!isEditorMode) return; e.preventDefault(); const rect = canvas.getBoundingClientRect();
+            let newZoom = e.deltaY < 0 ? zoomLevel * 1.1 : zoomLevel / 1.1; newZoom = Math.max(0.5, Math.min(newZoom, 5.0));
+            panX = (e.clientX - rect.left) - ((e.clientX - rect.left) - panX) * (newZoom / zoomLevel); panY = (e.clientY - rect.top) - ((e.clientY - rect.top) - panY) * (newZoom / zoomLevel); zoomLevel = newZoom;
+        }, { passive: false });
+
+        canvas.addEventListener('touchstart', (e) => { 
+            e.preventDefault(); if (!isEditorMode) return;
+            if (e.touches.length === 1) { isPinching = false; isDrawing = true; const coords = getVirtualCoords(e); if (coords) { lastLoggedCol = null; lastLoggedRow = null; drawTiles(coords); } }
+            else if (e.touches.length === 2) {
+                isDrawing = false; isPinching = true; startTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); startZoom = zoomLevel;
+                const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2, midY = (e.touches[0].clientY + e.touches[1].clientY) / 2; startPanX = midX - panX; startPanY = midY - panY;
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => { 
+            e.preventDefault(); if (!isEditorMode) return;
+            if (e.touches.length === 1 && isDrawing) { const coords = getVirtualCoords(e); if (coords) drawTiles(coords); }
+            else if (e.touches.length === 2 && isPinching) {
+                let d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                let nz = Math.max(0.5, Math.min(startZoom * (d / startTouchDist), 5.0)); zoomLevel = nz;
+                const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                panX = mx - startPanX * (nz / startZoom); panY = my - startPanY * (nz / startZoom);
+            }
+        }, { passive: false });
+        window.addEventListener('touchend', (e) => { if (e.touches.length === 0) { isDrawing = false; isPinching = false; } });
+
+        let touchStates = { 'btn-up': 'up', 'btn-down': 'down', 'btn-left': 'left', 'btn-right': 'right', 'btn-a': 'buttonA', 'btn-b': 'buttonB', 'btn-start': 'buttonStart' };
+        Object.keys(touchStates).forEach(id => {
+            const btn = document.getElementById(id);
+            if (btn) {
+                btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[touchStates[id]] = true; }, {passive: false});
+                btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[touchStates[id]] = false; }, {passive: false});
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (isEditorMode) return; 
+            switch(e.key.toLowerCase()) {
+                case 'arrowup': case 'w': keys.up = true; break;
+                case 'arrowdown': case 's': keys.down = true; break;
+                case 'arrowleft': case 'a': keys.left = true; break;
+                case 'arrowright': case 'd': keys.right = true; break;
+                case 'z': case ' ': keys.buttonA = true; break;
+                case 'x': case 'shift': keys.buttonB = true; break;
+                case 'enter': keys.buttonStart = true; break;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            switch(e.key.toLowerCase()) {
+                case 'arrowup': case 'w': keys.up = false; break;
+                case 'arrowdown': case 's': keys.down = false; break;
+                case 'arrowleft': case 'a': keys.left = false; break;
+                case 'arrowright': case 'd': keys.right = false; break;
+                case 'z': case ' ': keys.buttonA = false; break;
+                case 'x': case 'shift': keys.buttonB = false; break;
+                case 'enter': keys.buttonStart = false; break;
+            }
+        });
+
+        function isColliding(x, y) {
+            const boxSize = 32;
+            if (x < 0 || x + boxSize > MAP_WIDTH || y < 0 || y + boxSize > MAP_HEIGHT) return true;
+            for (let r = Math.floor(y / TILE_SIZE); r <= Math.floor((y + boxSize) / TILE_SIZE); r++) {
+                for (let c = Math.floor(x / TILE_SIZE); c <= Math.floor((x + boxSize) / TILE_SIZE); c++) {
+                    if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+                        const cell = mapData[r][c]; if (cell && (assets[(typeof cell === 'object' ? cell.id : cell)] || {}).isSolid) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function update() {
+            if (isEditorMode) return;
+            if (isTitleScreen) { if (keys.buttonStart) { isTitleScreen = false; player.x = TILE_SIZE * 4; player.y = TILE_SIZE * 4; keys.buttonStart = false; } return; }
+            
+            let nextY = player.y, nextX = player.x;
+            player.isMoving = false;
+            
+            const currentSpeed = customConfig.playerSpeed;
+
+            if (keys.up) { 
+                nextY -= currentSpeed; player.direction = 3; player.isMoving = true; 
+            } else if (keys.down) { 
+                nextY += currentSpeed; player.direction = 0; player.isMoving = true; 
+            }
+            if (!isColliding(player.x, nextY)) player.y = nextY;
+
+            if (keys.left) { 
+                nextX -= currentSpeed; player.direction = 1; player.isMoving = true; 
+            } else if (keys.right) { 
+                nextX += currentSpeed; player.direction = 2; player.isMoving = true; 
+            }
+            if (!isColliding(nextX, player.y)) player.x = nextX;
+
+            if (player.isMoving) {
+                player.animTimer++;
+                if (player.animTimer >= customConfig.animSpeed) {
+                    player.frameIndex = (player.frameIndex + 1) % 3;
+                    player.animTimer = 0;
+                }
+            } else {
+                player.frameIndex = 1; 
+            }
+
+            gameCamera.x = Math.max(0, Math.min(gameCamera.x + (((player.x + 16) - GAME_VIEW_WIDTH / 2) - gameCamera.x) * 0.1, MAP_WIDTH - GAME_VIEW_WIDTH));
+            gameCamera.y = Math.max(0, Math.min(gameCamera.y + (((player.y + 16) - GAME_VIEW_HEIGHT / 2) - gameCamera.y) * 0.1, MAP_HEIGHT - GAME_VIEW_HEIGHT));
+        }
+
+        function render() {
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // רנדור מסך פתיחה (Title Screen)
+            if (!isEditorMode && isTitleScreen) {
+                ctx.save();
+                const gameScale = Math.min(canvas.width / GAME_VIEW_WIDTH, canvas.height / GAME_VIEW_HEIGHT);
+                ctx.translate((canvas.width - GAME_VIEW_WIDTH * gameScale) / 2, (canvas.height - GAME_VIEW_HEIGHT * gameScale) / 2); ctx.scale(gameScale, gameScale);
+
+                if (customTitleImage && customTitleImage.complete) {
+                    ctx.drawImage(customTitleImage, 0, 0, GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
+                } else {
+                    if (customConfig.titleTheme === "CASTLE") ctx.fillStyle = '#200505';
+                    else if (customConfig.titleTheme === "MOUNTAINS") ctx.fillStyle = '#05200a';
+                    else ctx.fillStyle = '#05070a';
+                    ctx.fillRect(0, 0, GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
+                }
+
+                let themeColor = 'rgba(5, 7, 10, 0.6)';
+                if (customConfig.titleTheme === "CASTLE") themeColor = 'rgba(144, 0, 0, 0.25)';
+                else if (customConfig.titleTheme === "MOUNTAINS") themeColor = 'rgba(0, 96, 0, 0.25)';
+                
+                ctx.fillStyle = themeColor; ctx.fillRect(0, 0, GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
+
+                let gradient = ctx.createRadialGradient(GAME_VIEW_WIDTH / 2, GAME_VIEW_HEIGHT / 2, 50, GAME_VIEW_WIDTH / 2, GAME_VIEW_HEIGHT / 2, 180);
+                gradient.addColorStop(0, 'rgba(0, 0, 0, 0)'); gradient.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+                ctx.fillStyle = gradient; ctx.fillRect(0, 0, GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
+
+                // כאן בודקים אם יש שם משחק בכלל להציג
+                const displayTitle = customConfig.gameName !== undefined ? customConfig.gameName : "DARK FANTASY RPG";
+                
+                if (displayTitle !== "") {
+                    ctx.shadowColor = customConfig.titleTheme === "CASTLE" ? '#900000' : (customConfig.titleTheme === "MOUNTAINS" ? '#006000' : '#600000');
+                    ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
+                    ctx.fillStyle = customConfig.titleTheme === "CASTLE" ? '#e74c3c' : (customConfig.titleTheme === "MOUNTAINS" ? '#2ecc71' : '#b32424');
+                    ctx.font = "bold 24px 'Palatino Linotype', 'Georgia', serif"; ctx.textAlign = "center";
+                    ctx.fillText(displayTitle, GAME_VIEW_WIDTH / 2, GAME_VIEW_HEIGHT / 2 - 20);
+                    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)'; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(GAME_VIEW_WIDTH / 2 - 90, GAME_VIEW_HEIGHT / 2); ctx.lineTo(GAME_VIEW_WIDTH / 2 + 90, GAME_VIEW_HEIGHT / 2); ctx.stroke();
+                }
+
+                // טקסט ההתחלה יוצג תמיד
+                ctx.fillStyle = `rgba(240, 240, 250, ${0.4 + Math.abs(Math.sin(Date.now() / 300)) * 0.6})`;
+                ctx.font = "11px sans-serif"; 
+                ctx.textAlign = "center";
+                // אם אין שם, נמקם את כפתור ה-START טיפה יותר במרכז
+                const textY = displayTitle !== "" ? GAME_VIEW_HEIGHT / 2 + 30 : GAME_VIEW_HEIGHT / 2 + 5;
+                ctx.fillText("לחץ על START להתחלה", GAME_VIEW_WIDTH / 2, textY);
+                ctx.restore(); return; 
+            }
+
+            // רנדור עולם המשחק
+            ctx.save();
+            if (isEditorMode) {
+                const baseScale = Math.min(canvas.width / MAP_WIDTH, canvas.height / MAP_HEIGHT);
+                ctx.translate(((canvas.width - MAP_WIDTH * baseScale) / 2) + panX, ((canvas.height - MAP_HEIGHT * baseScale) / 2) + panY);
+                ctx.scale(baseScale * zoomLevel, baseScale * zoomLevel);
+            } else {
+                const gameScale = Math.min(canvas.width / GAME_VIEW_WIDTH, canvas.height / GAME_VIEW_HEIGHT);
+                ctx.translate((canvas.width - GAME_VIEW_WIDTH * gameScale) / 2, (canvas.height - GAME_VIEW_HEIGHT * gameScale) / 2);
+                ctx.scale(gameScale, gameScale); ctx.translate(-gameCamera.x, -gameCamera.y);
+            }
+
+            ctx.imageSmoothingEnabled = false;
+            ctx.mozImageSmoothingEnabled = false;
+            ctx.webkitImageSmoothingEnabled = false;
+            ctx.msImageSmoothingEnabled = false;
+
+            ctx.fillStyle = '#111'; ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const cell = mapData[r][c];
+                    if (cell) {
+                        const isObj = (typeof cell === 'object'), assetId = isObj ? cell.id : cell;
+                        if (assetId > 0 && assets[assetId] && assets[assetId].sourceImg) {
+                            ctx.drawImage(assets[assetId].sourceImg, assets[assetId].sx + ((isObj ? cell.offsetX : 0) * TILE_SIZE), assets[assetId].sy + ((isObj ? cell.offsetY : 0) * TILE_SIZE), TILE_SIZE, TILE_SIZE, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        }
+                        if (isEditorMode && assetId > 0 && assets[assetId] && assets[assetId].isSolid) { ctx.fillStyle = 'rgba(231, 76, 60, 0.3)'; ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE); }
+                    }
+                    if (isEditorMode) { ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1 / zoomLevel; ctx.strokeRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE); }
+                }
+            }
+
+            if (isEditorMode && currentGridCol >= 0 && currentGridCol < COLS && currentGridRow >= 0 && currentGridRow < ROWS) {
+                ctx.fillStyle = selectedAssetIndex === 0 ? 'rgba(231, 76, 60, 0.3)' : 'rgba(0, 255, 204, 0.2)';
+                ctx.strokeStyle = selectedAssetIndex === 0 ? '#e74c3c' : '#00ffcc'; ctx.lineWidth = 2 / zoomLevel;
+                let drawW = selectedAssetIndex > 0 ? assets[selectedAssetIndex].sw : brushSize * TILE_SIZE, drawH = selectedAssetIndex > 0 ? assets[selectedAssetIndex].sh : brushSize * TILE_SIZE;
+                ctx.fillRect(currentGridCol * TILE_SIZE, currentGridRow * TILE_SIZE, drawW, drawH); ctx.strokeRect(currentGridCol * TILE_SIZE, currentGridRow * TILE_SIZE, drawW, drawH);
+            }
+
+            if (!isEditorMode) {
+                const renderSize = customConfig.playerScale; 
+                const offsetX = (32 - renderSize) / 2;
+                const offsetY = 32 - renderSize; 
+
+                if (customHeroImage && customHeroImage.complete) {
+                    const srcFrameW = customHeroImage.width / 3;  
+                    const srcFrameH = customHeroImage.height / 4; 
+
+                    const srcX = player.frameIndex * srcFrameW;
+                    const srcY = player.direction * srcFrameH;
+
+                    ctx.drawImage(
+                        customHeroImage,
+                        srcX, srcY, srcFrameW, srcFrameH, 
+                        player.x + offsetX, player.y + offsetY, renderSize, renderSize 
+                    );
+                } else {
+                    ctx.fillStyle = customConfig.playerColor; 
+                    ctx.fillRect(player.x + offsetX, player.y + offsetY, renderSize, renderSize);
+                }
+            }
+            ctx.restore();
+        }
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; ctx.imageSmoothingEnabled = ctx.mozImageSmoothingEnabled = ctx.webkitImageSmoothingEnabled = ctx.msImageSmoothingEnabled = false; }
+        window.addEventListener('resize', resize); window.addEventListener('load', resize);
+
+        function gameLoop() { update(); render(); requestAnimationFrame(gameLoop); }
+        if (!isEditorMode) {
+            document.getElementById('game-controls').classList.remove('hidden'); document.getElementById('editor-bar').classList.add('hidden'); document.getElementById('palette-container').classList.add('hidden');
+            isTitleScreen = true; gameCamera.x = player.x - GAME_VIEW_WIDTH / 2; gameCamera.y = player.y - GAME_VIEW_HEIGHT / 2;
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
